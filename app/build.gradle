@@ -1,0 +1,91 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    compileSdkVersion 33
+    buildToolsVersion "33.0.3"
+
+    defaultConfig {
+        applicationId "com.huagame.sdkandroiddemo"
+        minSdkVersion 21
+        targetSdkVersion 33
+        versionCode 1
+        versionName "1.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    buildFeatures {
+        viewBinding true
+    }
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ['libs']
+        }
+    }
+
+    // Unity 旧 SDK 的 ndk-bundle 无 source.properties，无法执行 strip
+    packagingOptions {
+        doNotStrip '**/*.so'
+    }
+}
+
+// 禁用 strip 后需把 merge 产物复制到 stripped 目录，否则 APK 会缺 .so
+afterEvaluate {
+    ['Debug', 'Release'].each { variant ->
+        def mergeTask = tasks.findByName("merge${variant}NativeLibs")
+        def stripTask = tasks.findByName("strip${variant}DebugSymbols")
+        if (mergeTask == null || stripTask == null) {
+            return
+        }
+
+        def variantDir = variant.toLowerCase()
+        def mergedOut = file("$buildDir/intermediates/merged_native_libs/${variantDir}/out")
+        def strippedOut = file("$buildDir/intermediates/stripped_native_libs/${variantDir}/out")
+
+        def copyTask = tasks.register("copyMergedNativeLibsFor${variant}") {
+            dependsOn mergeTask
+            inputs.dir(mergedOut)
+            outputs.dir(strippedOut)
+            doLast {
+                delete strippedOut
+                copy {
+                    from mergedOut
+                    into strippedOut
+                }
+            }
+        }
+
+        stripTask.configure { enabled = false }
+        tasks.findByName("extract${variant}NativeSymbolTables")?.configure { enabled = false }
+        tasks.findByName("extractNativeDebugMetadata${variant}")?.configure { enabled = false }
+        tasks.findByName("package${variant}")?.dependsOn(copyTask)
+    }
+}
+
+configurations.all {
+    exclude group: 'androidx.core', module: 'core'
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+    implementation "androidx.tracing:tracing:1.1.0"
+
+    implementation 'androidx.appcompat:appcompat:1.2.0'
+    implementation 'com.google.android.material:material:1.2.1'
+    implementation 'androidx.constraintlayout:constraintlayout:2.0.1'
+    testImplementation 'junit:junit:4.+'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
+}
