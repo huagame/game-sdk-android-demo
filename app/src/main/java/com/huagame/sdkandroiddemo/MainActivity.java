@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
         PurchaseDetails purchaseDetails = new PurchaseDetails.Builder()
                 .setCharacterOrderId("OrderNo")     // 充值角色订单号 (必填)
                 .setCharacterId("playerId")         //充值角色ID (必填)
-                .setAmount(amount)                     // 支付金额:单位分 (必填)
+                .setAmount(amount)                     // 支付金额:单位x10000 (必填)
                 .setNotifyUrl(notifyUrl + "/payment/notify-test")  // 回调地址 (必填)
                 .setItems(items)                    // 购买道具 (必填)
                 .build();
