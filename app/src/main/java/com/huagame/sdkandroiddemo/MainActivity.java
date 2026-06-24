@@ -28,7 +28,7 @@ public class MainActivity extends AppCompatActivity {
         SdkUiSystemUi.applyGameImmersive(this);
 
 
-        GameSDK.init(this, "game_client_sanguo");
+        GameSDK.init(this, "game_client_luzhou");
 
         // 取消登录
         GameSDK.setOnLoginCancelListener(() -> Toast.makeText(this, "取消登录", Toast.LENGTH_SHORT).show());
@@ -67,7 +67,7 @@ public class MainActivity extends AppCompatActivity {
                 new PurchaseItem.Builder()
                         .setGoodsId("1")   // 商品ID，关联游戏id，道具id等
                         .setName("test_name")        // 商品名称
-                        .setPrice((long) amount)         // 商品金额:单位分
+                        .setPrice((long) amount)         // 商品金额:单位x10000
                         .setQuantity(1)         // 数量
                         .build()
         );
